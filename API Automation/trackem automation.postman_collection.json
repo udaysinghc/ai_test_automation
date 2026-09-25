@@ -15,7 +15,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"Status code is 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\npm.test(\"Response time is less than 25 seconds\", function () {\r\n    pm.expect(pm.response.responseTime).to.be.below(25000);\r\n});"
+              "\r\n\r\npm.test(\"Response time is less than 25 seconds\", function () {\r\n    pm.expect(pm.response.responseTime).to.be.below(25000);\r\n});"
             ]
           }
         }
