@@ -13,8 +13,10 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      COLLECTION_NAME: "*.postman_collection.json"
-      ENVIRONMENT_NAME: "*.postman_environment.json"
+      # Change only these 3 lines for a new project
+      COLLECTION_NAME: "trackem automation.postman_collection.json"
+      ENVIRONMENT_NAME: "trackem.postman_environment.json"
+      TOKEN_VARIABLE: "accessToken"
 
     steps:
 
@@ -124,7 +126,11 @@ jobs:
         run: |
           # Find collection (exact name first, else any collection)
           COLLECTION=$(find . -type f -name "$COLLECTION_NAME" -not -path "./node_modules/*" | head -n 1)
-          [ -z "$COLLECTION" ] && COLLECTION=$(find . -type f -name "*.postman_collection.json" -not -path "./node_modules/*" | head -n 1)
+          if [ -z "$COLLECTION" ]; then
+            echo "::warning::'$COLLECTION_NAME' not found - using first collection found. All collections:"
+            find . -type f -name "*.postman_collection.json" -not -path "./node_modules/*"
+            COLLECTION=$(find . -type f -name "*.postman_collection.json" -not -path "./node_modules/*" | head -n 1)
+          fi
 
           if [ -z "$COLLECTION" ]; then
             echo "❌ No Postman collection found. JSON files in repo:"
@@ -134,7 +140,11 @@ jobs:
 
           # Find environment (exact name first, else any environment)
           ENV_FILE=$(find . -type f -name "$ENVIRONMENT_NAME" -not -path "./node_modules/*" | head -n 1)
-          [ -z "$ENV_FILE" ] && ENV_FILE=$(find . -type f -name "*.postman_environment.json" -not -path "./node_modules/*" | head -n 1)
+          if [ -z "$ENV_FILE" ]; then
+            echo "::warning::'$ENVIRONMENT_NAME' not found - using first environment found. All environments:"
+            find . -type f -name "*.postman_environment.json" -not -path "./node_modules/*"
+            ENV_FILE=$(find . -type f -name "*.postman_environment.json" -not -path "./node_modules/*" | head -n 1)
+          fi
 
           echo "✅ Collection:  $COLLECTION"
           echo "✅ Environment: ${ENV_FILE:-none (using only workflow values)}"
@@ -144,7 +154,8 @@ jobs:
           const path = require("path");
 
           const TOKEN = process.env.TOKEN_VALUE;
-          const TOKEN_VAR = "{{accessToken}}";
+          const TOKEN_NAME = process.env.TOKEN_VARIABLE || "accessToken";
+          const TOKEN_VAR = "{{" + TOKEN_NAME + "}}";
           const summary = [];
 
           // ---------------- Environment ----------------
@@ -160,19 +171,13 @@ jobs:
             else env.values.push({ key, value, type: secret ? "secret" : "default", enabled: true, secret: !!secret });
           };
 
-          // BearerToken ALWAYS from GitHub Actions input (env file value is ignored)
-          setVar("BearerToken", TOKEN, true);
+          // Token variable ALWAYS from GitHub Actions input (env file value is ignored)
+          const old = env.values.find(v => v.key === TOKEN_NAME);
+          if (old && old.value) console.log("::warning::Environment file has a saved value for " + TOKEN_NAME + " - it is ignored. Clear it before exporting (public repo).");
+          setVar(TOKEN_NAME, TOKEN, true);
+          console.log("✅ GitHub token set into variable: " + TOKEN_NAME);
 
           // url and all other variables come from the environment file as they are
-          if (!env.values.find(v => v.key === "url" && v.value && v.enabled !== false)) {
-            console.log("::warning::No 'url' value found in environment file");
-          }
-
-
-
-
-
-
 
           fs.writeFileSync("run-environment.json", JSON.stringify(env, null, 2));
 
@@ -217,7 +222,7 @@ jobs:
             }
             const auth = req.auth;
             let info = auth ? "type=" + auth.type + ", token=" + JSON.stringify(getToken(auth)) : "inherit";
-            // Always use BearerToken from GitHub for Bearer auth, whatever name the collection uses
+            // Always use the GitHub token variable for Bearer auth, whatever name the collection uses
             if (auth && auth.type === "bearer" && getToken(auth) !== TOKEN_VAR) {
               fixBearer(auth);
               info += " -> changed to " + TOKEN_VAR;
