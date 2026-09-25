@@ -14,8 +14,8 @@ jobs:
 
     env:
       # Change only these 3 lines for a new project
-      COLLECTION_NAME: "trackem automation.postman_collection.json"
-      ENVIRONMENT_NAME: "trackem.postman_environment.json"
+      COLLECTION_NAME: "*.postman_collection.json"
+      ENVIRONMENT_NAME: "*.postman_environment.json"
       TOKEN_VARIABLE: "accessToken"
 
     steps:
