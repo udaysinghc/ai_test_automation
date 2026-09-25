@@ -1,0 +1,376 @@
+{
+  "info": {
+    "_postman_id": "f6947d90-a37b-4253-978a-35f917b38e74",
+    "name": "trackem automation",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "10218772",
+    "_collection_link": "https://go.postman.co/collection/10218772-f6947d90-a37b-4253-978a-35f917b38e74?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\npm.test(\"Response time is less than 25 seconds\", function () {\r\n    pm.expect(pm.response.responseTime).to.be.below(25000);\r\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, text/javascript, */*; q=0.01"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "en-GB,en-US;q=0.9,en;q=0.8"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/x-www-form-urlencoded; charset=UTF-8"
+          },
+          {
+            "key": "Origin",
+            "value": "https://trackemertdev.b2clogin.com"
+          },
+          {
+            "key": "Referer",
+            "value": "https://trackemertdev.b2clogin.com/trackemertdev.onmicrosoft.com/b2c_1_signin/oauth2/v2.0/authorize?client_id=83da0174-2095-4108-b074-a1434c3d24da&scope=https%3A%2F%2Ftrackemertdev.onmicrosoft.com%2F353ac117-c95e-4804-9bb6-2e0027f3f925%2FApiServerB2C.ErtAccess%20openid%20profile%20offline_access&redirect_uri=https%3A%2F%2Fert-dev.trackem.app%2F&client-request-id=01a0d8b2-f544-7360-b489-05e3d4a277c5&response_mode=fragment&client_info=1&clidata=1&nonce=01a0d8b2-f545-7efa-a3b6-78af77224c37&state=eyJpZCI6IjAxYTBkOGIyLWY1NDQtNzM1Ny1iOWYwLWUzNmE1YjMwYTZlZiIsIm1ldGEiOnsiaW50ZXJhY3Rpb25UeXBlIjoicmVkaXJlY3QifX0%3D&x-client-SKU=msal.js.browser&x-client-VER=4.30.0&response_type=code&code_challenge=559YEzx_CblIvAHdDViDPkvQTy8aqdlQHFW2LmeFywo&code_challenge_method=S256"
+          },
+          {
+            "key": "Sec-Fetch-Dest",
+            "value": "empty"
+          },
+          {
+            "key": "Sec-Fetch-Mode",
+            "value": "cors"
+          },
+          {
+            "key": "Sec-Fetch-Site",
+            "value": "same-origin"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "TWFqVENldGdRSVB1MU9waWttYjg3eFNnWU5zVERpQ2xDaHBzWlplY2JuTGVoTXVrVDc4V1JsVWNGam9KOUMra0dVNW41cUplQ25NWlVVV09ZMXk0aHc9PTsyMDI2LTA5LTI1VDEzOjEzOjI0LjY3MTc0MTVaO2ZrQ3BLaU1WNDRsUjcrNHZsMU1teFE9PTt7Ik9yY2hlc3RyYXRpb25TdGVwIjoxfQ=="
+          },
+          {
+            "key": "X-Requested-With",
+            "value": "XMLHttpRequest"
+          },
+          {
+            "key": "sec-ch-ua",
+            "value": "\"Google Chrome\";v=\"153\", \"Not_A Brand\";v=\"8\", \"Chromium\";v=\"153\""
+          },
+          {
+            "key": "sec-ch-ua-mobile",
+            "value": "?0"
+          },
+          {
+            "key": "sec-ch-ua-platform",
+            "value": "\"Windows\""
+          },
+          {
+            "key": "Cookie",
+            "value": "x-ms-cpim-geo=OC; x-ms-cpim-sso:trackemertdev.onmicrosoft.com_0=m1./ocWbbSU8ncE7YAA.uqzktxkG7CHeOC9T6Gt2zg==.0.lkrnLzIrOcGLE8KTKm3idh4i/nkE3uyhVwXSmHpCey0B29RawSxR928rzApu0Agof/OuuBo9ayT4A/MktJOhSX14vdg2xDCddGmgmAg/0iIaWunUb28g5kjHyemljEPogBkF/6l8zuWV5d8Fo9xjLP7ARp9s7wFef62d+pc6Ac0vagXsPZurYz+W/YkuIOv9LkPESV2mXICRSMIqr9CmArPUsF7yjMtICn/Pq2HPaUEfVIl/tisRg7bJ6SWyRY9c3woaexXoNhWeA9xuZ6mE+f+ft5tnsNTuO5Kriu0N/KNl/jEWxV3w0ZVxC7YGDC61s4uEhB19qKIMC6MkpOEgP+LVkN8vKPU7Uw==; x-ms-cpim-csrf=TWFqVENldGdRSVB1MU9waWttYjg3eFNnWU5zVERpQ2xDaHBzWlplY2JuTGVoTXVrVDc4V1JsVWNGam9KOUMra0dVNW41cUplQ25NWlVVV09ZMXk0aHc9PTsyMDI2LTA5LTI1VDEzOjEzOjI0LjY3MTc0MTVaO2ZrQ3BLaU1WNDRsUjcrNHZsMU1teFE9PTt7Ik9yY2hlc3RyYXRpb25TdGVwIjoxfQ==; x-ms-cpim-cache|0plx5my77kgjirja8zhh_g_0=m1.tAGcMTAXs6TJnTYe.cIqzsH7ROyYl9Fo2LLwy6w==.0.UdSZjaY3OfTIonq+ML1y8gUYEj2c/hvlVcdInU1MFgJrJunUX5OAzjuaNEr32DNgdUesjxkVdB97+NrFOod1KBBA+ApUhzVjeOVBgXSSzjB///yzj+g8eA+IChi8SKj4TvZ7pcXDhm8sxckUgjHsDNGLYXcGiTbAbWYaxoMyS/WFqBCVBSnbLWdabt2aJ5e+zNi+0kEGoXPKmoPaXD11C5ykEoZrG9LMFnKooUlUmvMBPjs0kIu0XbT2BFplykUpX5IkGPEDV2APTBEhu2X6ab2Ws8kahUsdJY5Zf7HZOzHYZ93XE5n5+L8VgR+rwl9ReF8ZlBprLTeRbFBrdWX8rQhvmHhT1e6bf/x5ecH0VBoTr7yk9qE2wSsiHPiXmcnCa2KmEch7gRuqlcaeBNJNGkzUm2KQXjUX+rfinfkfzIpeYmXpHU9difW8QjfZacyMJcD97bWYdrcO68KNXkfbvu67EbjltdHMJA1Yo7uuN+tiOGvBVkhMlyXemLfzJkxXmdKJGX8T1CBn7FiaIhGSFhuogqG5JisuNXBYKnjRvjqZvocuDspBG+fvnSz0xxXeh1fqXmwMd1Fq+kT4kw/rbV14KDxOJCuL8QZN9Zdwl83X7x378F5x5EmdrTI5ZMT7bFPkhN4vSJ0VlzVXrjp2ouCySSCSba7Sb3PobOJRpHU+EkZzINj0HsumKWPl/jhomAgYr1MDZ/3oMOmrG5WPqppKa6DeGrha9qZGjTkWOJJ+ejlyA1GSIVZebrhHSIewz1/UbM27+L6bIYH1Ln4ZnZXXKzXLHSHP//OQHCt/qe84DFnxHvn4MkKp5jCFT7kNwtNmACNGqV+O42046OM6oBbGo6lWCv/Jm6duNbSA0DcYeQ02j16W4/uCKUjmSmi8pMoqcfaopx3d0OTjd4Yh798U7urfTlr2f7VysDER9AwvVg9Cu2u5/vaStJoQERzaV3WEgvBIUjfd0W769ls2erxrbGn8FWtn6xZmdRSrRfaEGdNTtUTqulXM8g8ItAKjLNEUqx0d7dF7WAj+E86M++f8nC3ujCFiZkJDLuM6zFg6FiHCBIbJtLV8bPF/QWGZwgwW54N1HnmI3aTfx9ui2pmnDjQAkiPlFlc8k8rIy0nCNAtDWoFmJCbtwXg5HKFeLBcu3IPddFLT57BZOZ7pXF5ySdLPMFSXJ67Ip9aoZKrAAzneRVKk97PJGbReu47JY30oluLHSUV958uKvSN0d517S8lGuE19aRAWH3XOxVnfloCvxsUiBDMUG8nWwd/4yBPfJ1H7U+Y7kOjX+PCKXj9LC0eKd8QGoG66KE3ApSCFifHY1rCV4q+3hdZxYvTMJlghkF4+55RZHLN3Ad2DlcU02OQ9YGKyac28inLejTBSEuHGXAjDUZyeOYxUNgXcVsrp6tx96qM6SyRiaQk+q8KWmZWjLzHG7OEFKflRvrFayQzsApzGfWMkZOdTICK4dXsGuhV4O4gbFplBi4+wk44YQMstIKb3hIzrS1pwWw==; x-ms-cpim-trans=eyJUX0RJQyI6W3siSSI6ImU2NzE5OWQyLWJiNmMtNDFlZS1hMzg5LTEyNDBmMTkxZTFmZSIsIlQiOiJ0cmFja2VtZXJ0ZGV2Lm9ubWljcm9zb2Z0LmNvbSIsIlAiOiJiMmNfMV9zaWduaW4iLCJDIjoiODNkYTAxNzQtMjA5NS00MTA4LWIwNzQtYTE0MzRjM2QyNGRhIiwiUyI6MSwiTSI6e30sIkQiOjAsIkUiOiIifV0sIkNfSUQiOiJlNjcxOTlkMi1iYjZjLTQxZWUtYTM4OS0xMjQwZjE5MWUxZmUifQ=="
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "request_type=RESPONSE&email=uday.singh%40trackem.com.au&password=Track@1234",
+          "options": {
+            "raw": {
+              "language": "text"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://trackemertdev.b2clogin.com/trackemertdev.onmicrosoft.com/B2C_1_SignIn/SelfAsserted?tx=StateProperties=eyJUSUQiOiJlNjcxOTlkMi1iYjZjLTQxZWUtYTM4OS0xMjQwZjE5MWUxZmUifQ&p=B2C_1_SignIn",
+          "protocol": "https",
+          "host": [
+            "trackemertdev",
+            "b2clogin",
+            "com"
+          ],
+          "path": [
+            "trackemertdev.onmicrosoft.com",
+            "B2C_1_SignIn",
+            "SelfAsserted"
+          ],
+          "query": [
+            {
+              "key": "tx",
+              "value": "StateProperties=eyJUSUQiOiJlNjcxOTlkMi1iYjZjLTQxZWUtYTM4OS0xMjQwZjE5MWUxZmUifQ"
+            },
+            {
+              "key": "p",
+              "value": "B2C_1_SignIn"
+            }
+          ]
+        },
+        "description": "Generated from cURL: curl --url 'https://trackemertdev.b2clogin.com/trackemertdev.onmicrosoft.com/B2C_1_SignIn/SelfAsserted?tx=StateProperties=eyJUSUQiOiJlNjcxOTlkMi1iYjZjLTQxZWUtYTM4OS0xMjQwZjE5MWUxZmUifQ&p=B2C_1_SignIn' \\\r\n  -H 'Accept: application/json, text/javascript, */*; q=0.01' \\\r\n  -H 'Accept-Language: en-GB,en-US;q=0.9,en;q=0.8' \\\r\n  -H 'Connection: keep-alive' \\\r\n  -H 'Content-Type: application/x-www-form-urlencoded; charset=UTF-8' \\\r\n  -b 'x-ms-cpim-geo=OC; x-ms-cpim-sso:trackemertdev.onmicrosoft.com_0=m1./ocWbbSU8ncE7YAA.uqzktxkG7CHeOC9T6Gt2zg==.0.lkrnLzIrOcGLE8KTKm3idh4i/nkE3uyhVwXSmHpCey0B29RawSxR928rzApu0Agof/OuuBo9ayT4A/MktJOhSX14vdg2xDCddGmgmAg/0iIaWunUb28g5kjHyemljEPogBkF/6l8zuWV5d8Fo9xjLP7ARp9s7wFef62d+pc6Ac0vagXsPZurYz+W/YkuIOv9LkPESV2mXICRSMIqr9CmArPUsF7yjMtICn/Pq2HPaUEfVIl/tisRg7bJ6SWyRY9c3woaexXoNhWeA9xuZ6mE+f+ft5tnsNTuO5Kriu0N/KNl/jEWxV3w0ZVxC7YGDC61s4uEhB19qKIMC6MkpOEgP+LVkN8vKPU7Uw==; x-ms-cpim-csrf=TWFqVENldGdRSVB1MU9waWttYjg3eFNnWU5zVERpQ2xDaHBzWlplY2JuTGVoTXVrVDc4V1JsVWNGam9KOUMra0dVNW41cUplQ25NWlVVV09ZMXk0aHc9PTsyMDI2LTA5LTI1VDEzOjEzOjI0LjY3MTc0MTVaO2ZrQ3BLaU1WNDRsUjcrNHZsMU1teFE9PTt7Ik9yY2hlc3RyYXRpb25TdGVwIjoxfQ==; x-ms-cpim-cache|0plx5my77kgjirja8zhh_g_0=m1.tAGcMTAXs6TJnTYe.cIqzsH7ROyYl9Fo2LLwy6w==.0.UdSZjaY3OfTIonq+ML1y8gUYEj2c/hvlVcdInU1MFgJrJunUX5OAzjuaNEr32DNgdUesjxkVdB97+NrFOod1KBBA+ApUhzVjeOVBgXSSzjB///yzj+g8eA+IChi8SKj4TvZ7pcXDhm8sxckUgjHsDNGLYXcGiTbAbWYaxoMyS/WFqBCVBSnbLWdabt2aJ5e+zNi+0kEGoXPKmoPaXD11C5ykEoZrG9LMFnKooUlUmvMBPjs0kIu0XbT2BFplykUpX5IkGPEDV2APTBEhu2X6ab2Ws8kahUsdJY5Zf7HZOzHYZ93XE5n5+L8VgR+rwl9ReF8ZlBprLTeRbFBrdWX8rQhvmHhT1e6bf/x5ecH0VBoTr7yk9qE2wSsiHPiXmcnCa2KmEch7gRuqlcaeBNJNGkzUm2KQXjUX+rfinfkfzIpeYmXpHU9difW8QjfZacyMJcD97bWYdrcO68KNXkfbvu67EbjltdHMJA1Yo7uuN+tiOGvBVkhMlyXemLfzJkxXmdKJGX8T1CBn7FiaIhGSFhuogqG5JisuNXBYKnjRvjqZvocuDspBG+fvnSz0xxXeh1fqXmwMd1Fq+kT4kw/rbV14KDxOJCuL8QZN9Zdwl83X7x378F5x5EmdrTI5ZMT7bFPkhN4vSJ0VlzVXrjp2ouCySSCSba7Sb3PobOJRpHU+EkZzINj0HsumKWPl/jhomAgYr1MDZ/3oMOmrG5WPqppKa6DeGrha9qZGjTkWOJJ+ejlyA1GSIVZebrhHSIewz1/UbM27+L6bIYH1Ln4ZnZXXKzXLHSHP//OQHCt/qe84DFnxHvn4MkKp5jCFT7kNwtNmACNGqV+O42046OM6oBbGo6lWCv/Jm6duNbSA0DcYeQ02j16W4/uCKUjmSmi8pMoqcfaopx3d0OTjd4Yh798U7urfTlr2f7VysDER9AwvVg9Cu2u5/vaStJoQERzaV3WEgvBIUjfd0W769ls2erxrbGn8FWtn6xZmdRSrRfaEGdNTtUTqulXM8g8ItAKjLNEUqx0d7dF7WAj+E86M++f8nC3ujCFiZkJDLuM6zFg6FiHCBIbJtLV8bPF/QWGZwgwW54N1HnmI3aTfx9ui2pmnDjQAkiPlFlc8k8rIy0nCNAtDWoFmJCbtwXg5HKFeLBcu3IPddFLT57BZOZ7pXF5ySdLPMFSXJ67Ip9aoZKrAAzneRVKk97PJGbReu47JY30oluLHSUV958uKvSN0d517S8lGuE19aRAWH3XOxVnfloCvxsUiBDMUG8nWwd/4yBPfJ1H7U+Y7kOjX+PCKXj9LC0eKd8QGoG66KE3ApSCFifHY1rCV4q+3hdZxYvTMJlghkF4+55RZHLN3Ad2DlcU02OQ9YGKyac28inLejTBSEuHGXAjDUZyeOYxUNgXcVsrp6tx96qM6SyRiaQk+q8KWmZWjLzHG7OEFKflRvrFayQzsApzGfWMkZOdTICK4dXsGuhV4O4gbFplBi4+wk44YQMstIKb3hIzrS1pwWw==; x-ms-cpim-trans=eyJUX0RJQyI6W3siSSI6ImU2NzE5OWQyLWJiNmMtNDFlZS1hMzg5LTEyNDBmMTkxZTFmZSIsIlQiOiJ0cmFja2VtZXJ0ZGV2Lm9ubWljcm9zb2Z0LmNvbSIsIlAiOiJiMmNfMV9zaWduaW4iLCJDIjoiODNkYTAxNzQtMjA5NS00MTA4LWIwNzQtYTE0MzRjM2QyNGRhIiwiUyI6MSwiTSI6e30sIkQiOjAsIkUiOiIifV0sIkNfSUQiOiJlNjcxOTlkMi1iYjZjLTQxZWUtYTM4OS0xMjQwZjE5MWUxZmUifQ==' \\\r\n  -H 'Origin: https://trackemertdev.b2clogin.com' \\\r\n  -H 'Referer: https://trackemertdev.b2clogin.com/trackemertdev.onmicrosoft.com/b2c_1_signin/oauth2/v2.0/authorize?client_id=83da0174-2095-4108-b074-a1434c3d24da&scope=https%3A%2F%2Ftrackemertdev.onmicrosoft.com%2F353ac117-c95e-4804-9bb6-2e0027f3f925%2FApiServerB2C.ErtAccess%20openid%20profile%20offline_access&redirect_uri=https%3A%2F%2Fert-dev.trackem.app%2F&client-request-id=01a0d8b2-f544-7360-b489-05e3d4a277c5&response_mode=fragment&client_info=1&clidata=1&nonce=01a0d8b2-f545-7efa-a3b6-78af77224c37&state=eyJpZCI6IjAxYTBkOGIyLWY1NDQtNzM1Ny1iOWYwLWUzNmE1YjMwYTZlZiIsIm1ldGEiOnsiaW50ZXJhY3Rpb25UeXBlIjoicmVkaXJlY3QifX0%3D&x-client-SKU=msal.js.browser&x-client-VER=4.30.0&response_type=code&code_challenge=559YEzx_CblIvAHdDViDPkvQTy8aqdlQHFW2LmeFywo&code_challenge_method=S256' \\\r\n  -H 'Sec-Fetch-Dest: empty' \\\r\n  -H 'Sec-Fetch-Mode: cors' \\\r\n  -H 'Sec-Fetch-Site: same-origin' \\\r\n  -H 'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36' \\\r\n  -H 'X-CSRF-TOKEN: TWFqVENldGdRSVB1MU9waWttYjg3eFNnWU5zVERpQ2xDaHBzWlplY2JuTGVoTXVrVDc4V1JsVWNGam9KOUMra0dVNW41cUplQ25NWlVVV09ZMXk0aHc9PTsyMDI2LTA5LTI1VDEzOjEzOjI0LjY3MTc0MTVaO2ZrQ3BLaU1WNDRsUjcrNHZsMU1teFE9PTt7Ik9yY2hlc3RyYXRpb25TdGVwIjoxfQ==' \\\r\n  -H 'X-Requested-With: XMLHttpRequest' \\\r\n  -H 'sec-ch-ua: \"Google Chrome\";v=\"153\", \"Not_A Brand\";v=\"8\", \"Chromium\";v=\"153\"' \\\r\n  -H 'sec-ch-ua-mobile: ?0' \\\r\n  -H 'sec-ch-ua-platform: \"Windows\"' \\\r\n  --data-raw 'request_type=RESPONSE&email=uday.singh%40trackem.com.au&password=Trackem%40123412'"
+      },
+      "response": []
+    },
+    {
+      "name": "ert test",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\npm.test(\"Response time is less than 25 seconds\", function () {\r\n    pm.expect(pm.response.responseTime).to.be.below(25000);\r\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "accept",
+            "value": "*/*"
+          },
+          {
+            "key": "accept-language",
+            "value": "en-GB,en-US;q=0.9,en;q=0.8"
+          },
+          {
+            "key": "access-control-allow-headers",
+            "value": "Origin, X-Requested-With, Content-Type, Accept"
+          },
+          {
+            "key": "access-control-allow-origin",
+            "value": "*"
+          },
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "origin",
+            "value": "https://ert-dev.trackem.app"
+          },
+          {
+            "key": "priority",
+            "value": "u=1, i"
+          },
+          {
+            "key": "sec-ch-ua",
+            "value": "\"Google Chrome\";v=\"153\", \"Not_A Brand\";v=\"8\", \"Chromium\";v=\"153\""
+          },
+          {
+            "key": "sec-ch-ua-mobile",
+            "value": "?0"
+          },
+          {
+            "key": "sec-ch-ua-platform",
+            "value": "\"Windows\""
+          },
+          {
+            "key": "sec-fetch-dest",
+            "value": "empty"
+          },
+          {
+            "key": "sec-fetch-mode",
+            "value": "cors"
+          },
+          {
+            "key": "sec-fetch-site",
+            "value": "cross-site"
+          },
+          {
+            "key": "trkm-sitename",
+            "value": ""
+          },
+          {
+            "key": "trkm-tenantname",
+            "value": ""
+          },
+          {
+            "key": "trkm-useremail",
+            "value": "uday.singh@trackem.com.au"
+          },
+          {
+            "key": "user-agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "x-frame-options",
+            "value": "DENY"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"showLoadingIndicator\":true}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://app-trackem-ert-api-dev.azurewebsites.net/api/User/183/GetUserCompanies",
+          "protocol": "https",
+          "host": [
+            "app-trackem-ert-api-dev",
+            "azurewebsites",
+            "net"
+          ],
+          "path": [
+            "api",
+            "User",
+            "183",
+            "GetUserCompanies"
+          ]
+        },
+        "description": "Generated from cURL: curl --url 'https://app-trackem-ert-api-dev.azurewebsites.net/api/User/183/GetUserCompanies' \\\r\n  -H 'accept: */*' \\\r\n  -H 'accept-language: en-GB,en-US;q=0.9,en;q=0.8' \\\r\n  -H 'access-control-allow-headers: Origin, X-Requested-With, Content-Type, Accept' \\\r\n  -H 'access-control-allow-origin: *' \\\r\n  -H 'authorization: {{bearer_token_0v42}}jM2NX0.jMwTSKfTEvyagZB3-qR9eZ2SgoKaFQyMbFYXpMiy9bpzDxQb3axELWAyGmb4mZq3Qk6RuaKqd_pdfgGZUGmBl82r_HSItGsC6YWu71qoZtF-qCqk-1705r2NA2SqkTka1rdmcZf4jG4WykwG7auNHRcwLzudp-dP2ATxRZtSFznT0922bx7S3OKsIkFj7cYpK-EXOiHZ-8XMNMqeJs20zHOKsojqD1qkJKyIX_vnNYegfqc0TzXZiGsKB3LfK7BIWiQs5QlajDhd8JW0VdxW5KezOGv1-PNJzEmPpITOnvnJmeg5HHK93Bv897jKRvV-zR4MCoy6rTC5oFBmqb-5vg' \\\r\n  -H 'content-type: application/json' \\\r\n  -H 'origin: https://ert-dev.trackem.app' \\\r\n  -H 'priority: u=1, i' \\\r\n  -H 'sec-ch-ua: \"Google Chrome\";v=\"153\", \"Not_A Brand\";v=\"8\", \"Chromium\";v=\"153\"' \\\r\n  -H 'sec-ch-ua-mobile: ?0' \\\r\n  -H 'sec-ch-ua-platform: \"Windows\"' \\\r\n  -H 'sec-fetch-dest: empty' \\\r\n  -H 'sec-fetch-mode: cors' \\\r\n  -H 'sec-fetch-site: cross-site' \\\r\n  -H 'trkm-sitename;' \\\r\n  -H 'trkm-tenantname;' \\\r\n  -H 'trkm-useremail: uday.singh@trackem.com.au' \\\r\n  -H 'user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36' \\\r\n  -H 'x-frame-options: DENY' \\\r\n  --data-raw '{\"showLoadingIndicator\":true}'"
+      },
+      "response": []
+    },
+    {
+      "name": "report",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\npm.test(\"Response time is less than 25 seconds\", function () {\r\n    pm.expect(pm.response.responseTime).to.be.below(25000);\r\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "accept",
+            "value": "*/*"
+          },
+          {
+            "key": "accept-language",
+            "value": "en-GB,en-US;q=0.9,en;q=0.8"
+          },
+          {
+            "key": "access-control-allow-headers",
+            "value": "Origin, X-Requested-With, Content-Type, Accept"
+          },
+          {
+            "key": "access-control-allow-origin",
+            "value": "*"
+          },
+          {
+            "key": "origin",
+            "value": "https://ert-dev.trackem.app"
+          },
+          {
+            "key": "priority",
+            "value": "u=1, i"
+          },
+          {
+            "key": "sec-ch-ua",
+            "value": "\"Google Chrome\";v=\"153\", \"Not_A Brand\";v=\"8\", \"Chromium\";v=\"153\""
+          },
+          {
+            "key": "sec-ch-ua-mobile",
+            "value": "?0"
+          },
+          {
+            "key": "sec-ch-ua-platform",
+            "value": "\"Windows\""
+          },
+          {
+            "key": "sec-fetch-dest",
+            "value": "empty"
+          },
+          {
+            "key": "sec-fetch-mode",
+            "value": "cors"
+          },
+          {
+            "key": "sec-fetch-site",
+            "value": "cross-site"
+          },
+          {
+            "key": "trkm-sitename",
+            "value": ""
+          },
+          {
+            "key": "trkm-tenantname",
+            "value": ""
+          },
+          {
+            "key": "trkm-useremail",
+            "value": "uday.singh@trackem.com.au"
+          },
+          {
+            "key": "user-agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "x-frame-options",
+            "value": "DENY"
+          }
+        ],
+        "url": {
+          "raw": "https://app-trackem-ert-api-dev.azurewebsites.net/api/user/5cfe1d5f-4f7a-4c49-a95b-2cdf231d1a56/GetAllUserPbiReports",
+          "protocol": "https",
+          "host": [
+            "app-trackem-ert-api-dev",
+            "azurewebsites",
+            "net"
+          ],
+          "path": [
+            "api",
+            "user",
+            "5cfe1d5f-4f7a-4c49-a95b-2cdf231d1a56",
+            "GetAllUserPbiReports"
+          ]
+        },
+        "description": "Generated from cURL: curl --url 'https://app-trackem-ert-api-dev.azurewebsites.net/api/user/5cfe1d5f-4f7a-4c49-a95b-2cdf231d1a56/GetAllUserPbiReports' \\\r\n  -H 'accept: */*' \\\r\n  -H 'accept-language: en-GB,en-US;q=0.9,en;q=0.8' \\\r\n  -H 'access-control-allow-headers: Origin, X-Requested-With, Content-Type, Accept' \\\r\n  -H 'access-control-allow-origin: *' \\\r\n  -H 'authorization: {{bearer_token_0v42}}jM2NX0.jMwTSKfTEvyagZB3-qR9eZ2SgoKaFQyMbFYXpMiy9bpzDxQb3axELWAyGmb4mZq3Qk6RuaKqd_pdfgGZUGmBl82r_HSItGsC6YWu71qoZtF-qCqk-1705r2NA2SqkTka1rdmcZf4jG4WykwG7auNHRcwLzudp-dP2ATxRZtSFznT0922bx7S3OKsIkFj7cYpK-EXOiHZ-8XMNMqeJs20zHOKsojqD1qkJKyIX_vnNYegfqc0TzXZiGsKB3LfK7BIWiQs5QlajDhd8JW0VdxW5KezOGv1-PNJzEmPpITOnvnJmeg5HHK93Bv897jKRvV-zR4MCoy6rTC5oFBmqb-5vg' \\\r\n  -H 'origin: https://ert-dev.trackem.app' \\\r\n  -H 'priority: u=1, i' \\\r\n  -H 'sec-ch-ua: \"Google Chrome\";v=\"153\", \"Not_A Brand\";v=\"8\", \"Chromium\";v=\"153\"' \\\r\n  -H 'sec-ch-ua-mobile: ?0' \\\r\n  -H 'sec-ch-ua-platform: \"Windows\"' \\\r\n  -H 'sec-fetch-dest: empty' \\\r\n  -H 'sec-fetch-mode: cors' \\\r\n  -H 'sec-fetch-site: cross-site' \\\r\n  -H 'trkm-sitename;' \\\r\n  -H 'trkm-tenantname;' \\\r\n  -H 'trkm-useremail: uday.singh@trackem.com.au' \\\r\n  -H 'user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36' \\\r\n  -H 'x-frame-options: DENY'"
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "bearer_token_0v42",
+      "secret": true
+    }
+  ]
+}
