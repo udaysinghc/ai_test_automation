@@ -10,13 +10,21 @@ on:
 
 jobs:
   postman-tests:
+    # GitHub server. For your own PC with VPN use: [self-hosted, windows, vpn]
     runs-on: ubuntu-latest
+
+    # Same scripts on Linux and Windows (Git Bash)
+    defaults:
+      run:
+        shell: bash
 
     env:
       # Change only these 3 lines for a new project
       COLLECTION_NAME: "*.postman_collection.json"
       ENVIRONMENT_NAME: "*.postman_environment.json"
       TOKEN_VARIABLE: "accessToken"
+      # Requests to skip in GitHub (comma separated names). Browser-only login (Azure B2C) can't run here.
+      SKIP_REQUESTS: ""
 
     steps:
 
@@ -38,7 +46,10 @@ jobs:
       # 3. Install Newman
       # ---------------------------------------------------------
       - name: Install Newman
-        run: npm install -g newman
+        run: |
+          # Local install works on GitHub servers and Windows self-hosted runners
+          npm install --no-save --no-audit --no-fund --prefix ./.newman-tools newman@6 newman-reporter-htmlextra
+          ./.newman-tools/node_modules/.bin/newman --version
 
       # ---------------------------------------------------------
       # 4. Check token
@@ -125,11 +136,11 @@ jobs:
       - name: Prepare Collection and Environment
         run: |
           # Find collection (exact name first, else any collection)
-          COLLECTION=$(find . -type f -name "$COLLECTION_NAME" -not -path "./node_modules/*" | head -n 1)
+          COLLECTION=$(find . -type f -name "$COLLECTION_NAME" -not -path "./node_modules/*" -not -path "./.newman-tools/*" | head -n 1)
           if [ -z "$COLLECTION" ]; then
             echo "::warning::'$COLLECTION_NAME' not found - using first collection found. All collections:"
-            find . -type f -name "*.postman_collection.json" -not -path "./node_modules/*"
-            COLLECTION=$(find . -type f -name "*.postman_collection.json" -not -path "./node_modules/*" | head -n 1)
+            find . -type f -name "*.postman_collection.json" -not -path "./node_modules/*" -not -path "./.newman-tools/*"
+            COLLECTION=$(find . -type f -name "*.postman_collection.json" -not -path "./node_modules/*" -not -path "./.newman-tools/*" | head -n 1)
           fi
 
           if [ -z "$COLLECTION" ]; then
@@ -139,11 +150,11 @@ jobs:
           fi
 
           # Find environment (exact name first, else any environment)
-          ENV_FILE=$(find . -type f -name "$ENVIRONMENT_NAME" -not -path "./node_modules/*" | head -n 1)
+          ENV_FILE=$(find . -type f -name "$ENVIRONMENT_NAME" -not -path "./node_modules/*" -not -path "./.newman-tools/*" | head -n 1)
           if [ -z "$ENV_FILE" ]; then
             echo "::warning::'$ENVIRONMENT_NAME' not found - using first environment found. All environments:"
-            find . -type f -name "*.postman_environment.json" -not -path "./node_modules/*"
-            ENV_FILE=$(find . -type f -name "*.postman_environment.json" -not -path "./node_modules/*" | head -n 1)
+            find . -type f -name "*.postman_environment.json" -not -path "./node_modules/*" -not -path "./.newman-tools/*"
+            ENV_FILE=$(find . -type f -name "*.postman_environment.json" -not -path "./node_modules/*" -not -path "./.newman-tools/*" | head -n 1)
           fi
 
           echo "✅ Collection:  $COLLECTION"
@@ -212,12 +223,26 @@ jobs:
             fixBearer(c.auth);
           }
 
+          // Skip requests listed in SKIP_REQUESTS
+          const skip = (process.env.SKIP_REQUESTS || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
+          const skipped = [];
+          const removeSkipped = (items) => (items || []).filter(i => {
+            if (i.item) { i.item = removeSkipped(i.item); return true; }
+            if (skip.includes(String(i.name).trim().toLowerCase())) { skipped.push(i.name); return false; }
+            return true;
+          });
+          c.item = removeSkipped(c.item);
+          if (skipped.length) {
+            console.log("⏭️ Skipped requests: " + skipped.join(", "));
+            summary.push("", "## Skipped Requests\n", "⏭️ " + skipped.join(", ") + " (listed in SKIP_REQUESTS)");
+          }
+
           const walk = (items) => (items || []).forEach(i => {
             if (i.item) return walk(i.item);
             const req = i.request || {};
             // Remove stale browser cache/cookie headers
             if (Array.isArray(req.header)) {
-              const drop = ["if-none-match", "if-modified-since", "cookie"];
+              const drop = ["if-none-match", "if-modified-since"];
               req.header = req.header.filter(h => !drop.includes(String(h.key).toLowerCase()));
             }
             const auth = req.auth;
@@ -247,14 +272,22 @@ jobs:
       # ---------------------------------------------------------
       # 6. Run Postman Collection
       # ---------------------------------------------------------
-      - run: |
-          rm -f postman-results.json
+      - name: Run Postman Tests
+        id: postman
+        continue-on-error: true
+        run: |
+          rm -rf postman-results.json reports
+          mkdir -p reports
           set -o pipefail
-          npx --yes newman@6 run run-collection.json \
+          ./.newman-tools/node_modules/.bin/newman run run-collection.json \
             --environment run-environment.json \
             --export-environment final-environment.json \
-            --reporters cli,json \
-            --reporter-json-export postman-results.json 2>&1 | tee newman-output.txt
+            --reporters cli,json,htmlextra \
+            --reporter-json-export postman-results.json \
+            --reporter-htmlextra-export reports/report.html \
+            --reporter-htmlextra-title "API Automation Report" \
+            --reporter-htmlextra-skipHeaders "Authorization,X-Api-Key,Cookie" \
+            --reporter-htmlextra-skipEnvironmentVars "$TOKEN_VARIABLE,X-Api-Key" 2>&1 | tee newman-output.txt
 
       # ---------------------------------------------------------
       # 7. Show API responses
@@ -345,6 +378,8 @@ jobs:
           console.log(`- **Average Response Time:** ${t ? Math.round(t) + " ms" : "N/A"}`);
           console.log("");
 
+          console.log("- **HTML report:** download the **postman-report** artifact at the bottom of this page");
+          console.log("");
           const failed = s.assertions.failed + s.requests.failed + s.testScripts.failed;
           console.log("## Result\n");
           if (failed === 0) {
@@ -363,7 +398,19 @@ jobs:
           NODE
 
       # ---------------------------------------------------------
-      # 9. Fail workflow if tests failed
+      # 9. Upload HTML report (token and API key hidden)
+      # ---------------------------------------------------------
+      - name: Upload HTML Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postman-report
+          path: reports/report.html
+          retention-days: 14
+          if-no-files-found: warn
+
+      # ---------------------------------------------------------
+      # 10. Fail workflow if tests failed
       # ---------------------------------------------------------
       - name: Check Postman Result
         if: always()
