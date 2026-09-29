@@ -247,15 +247,14 @@ jobs:
       # ---------------------------------------------------------
       # 6. Run Postman Collection
       # ---------------------------------------------------------
-      - name: Run Postman Tests
-        id: postman
-        continue-on-error: true
-        run: |
-          newman run run-collection.json \
+      - run: |
+          rm -f postman-results.json
+          set -o pipefail
+          npx --yes newman@6 run run-collection.json \
             --environment run-environment.json \
             --export-environment final-environment.json \
             --reporters cli,json \
-            --reporter-json-export postman-results.json
+            --reporter-json-export postman-results.json 2>&1 | tee newman-output.txt
 
       # ---------------------------------------------------------
       # 7. Show API responses
@@ -315,8 +314,15 @@ jobs:
         if: always()
         run: |
           if [ ! -f postman-results.json ]; then
-            echo "## Result" >> "$GITHUB_STEP_SUMMARY"
-            echo "❌ **Postman result file was not generated**" >> "$GITHUB_STEP_SUMMARY"
+            {
+              echo "## Result"
+              echo ""
+              echo "❌ **Postman result file was not generated** - Newman did not run. Error from Newman:"
+              echo ""
+              echo '```'
+              if [ -f newman-output.txt ]; then tail -n 30 newman-output.txt; else echo "Newman step did not start (check the Prepare step log)"; fi
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
