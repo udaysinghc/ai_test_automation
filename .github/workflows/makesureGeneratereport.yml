@@ -10,7 +10,7 @@ on:
 
 jobs:
   postman-tests:
-    runs-on: d3d-app-runner
+    runs-on: ubuntu-latest
 
     env:
       # The ONE variable that receives the token from GitHub Actions
