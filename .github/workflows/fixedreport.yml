@@ -38,7 +38,7 @@ jobs:
       # 3. Install Newman
       # ---------------------------------------------------------
       - name: Install Newman
-        run: npm install -g newman
+        run: npm install -g newman newman-reporter-htmlextra
 
       # ---------------------------------------------------------
       # 4. Check token
@@ -251,11 +251,16 @@ jobs:
         id: postman
         continue-on-error: true
         run: |
+          mkdir -p reports
           newman run run-collection.json \
             --environment run-environment.json \
             --export-environment final-environment.json \
-            --reporters cli,json \
-            --reporter-json-export postman-results.json
+            --reporters cli,json,htmlextra \
+            --reporter-json-export postman-results.json \
+            --reporter-htmlextra-export reports/report.html \
+            --reporter-htmlextra-title "API Automation Report" \
+            --reporter-htmlextra-skipHeaders "Authorization,X-Api-Key,Cookie" \
+            --reporter-htmlextra-skipEnvironmentVars "$TOKEN_VARIABLE,X-Api-Key"
 
       # ---------------------------------------------------------
       # 7. Show API responses
@@ -307,6 +312,15 @@ jobs:
             console.log("\n```\n" + (body || "(empty body)") + "\n```\n");
           }
           NODE
+
+      - name: Upload HTML Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postman-report
+          path: reports/report.html
+          retention-days: 14
+          if-no-files-found: warn
 
       # ---------------------------------------------------------
       # 8. Test summary
