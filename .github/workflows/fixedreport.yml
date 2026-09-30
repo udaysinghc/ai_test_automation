@@ -10,7 +10,7 @@ on:
 
 jobs:
   postman-tests:
-    runs-on: d3d-app-runner
+    runs-on: ubuntu-latest
 
     env:
       # Change only these 3 lines for a new project
