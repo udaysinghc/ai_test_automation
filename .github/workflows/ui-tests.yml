@@ -1,4 +1,5 @@
 name: UI Automation Tests
+run-name: AI UI Automation - ${{ inputs.environment }} / ${{ inputs.browser }} / ${{ inputs.tags }}
 
 on:
   workflow_dispatch:
@@ -21,6 +22,7 @@ on:
           - chromium
           - firefox
           - webkit
+          - msedge
       tags:
         description: 'Tag to run (all = run every scenario)'
         required: true
@@ -33,7 +35,7 @@ on:
 
 jobs:
   test:
-    name: ${{ inputs.environment }} | ${{ inputs.browser }} | ${{ inputs.tags }}
+    name: AI UI Automation
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
