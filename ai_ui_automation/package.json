@@ -1,0 +1,47 @@
+{
+  "name": "ui-automation-framework",
+  "version": "1.0.0",
+  "description": "UI Automation Framework with TypeScript and Cucumber",
+  "scripts": {
+    "pretest": "npm run clean",
+    "test": "cucumber-js",
+    "test:dev": "npm run clean && cross-env ENV=dev cucumber-js",
+    "test:qa": "npm run clean && cross-env ENV=qa cucumber-js",
+    "test:prod": "npm run clean && cross-env ENV=prod cucumber-js",
+    "test:tag": "cucumber-js --tags",
+    "test:parallel": "cucumber-js --parallel 2",
+    "report": "node src/utils/reporter.cjs",
+    "report:allure": "allure generate reports/allure-results --clean -o reports/allure-report && allure open reports/allure-report",
+    "clean": "rimraf reports",
+    "gmail": "ts-node src/pages/gmail.ts",
+    "smsVerification": "ts-node src/pages/smsVerification.ts"
+  },
+  "keywords": [
+    "cucumber",
+    "typescript",
+    "automation",
+    "playwright"
+  ],
+  "devDependencies": {
+    "@cucumber/cucumber": "^13.0.0",
+    "@cucumber/pretty-formatter": "^3.3.1",
+    "@playwright/test": "^1.40.0",
+    "@types/cheerio": "^0.22.35",
+    "@types/imap-simple": "^4.2.10",
+    "@types/mailparser": "^3.4.6",
+    "@types/node": "^20.0.0",
+    "allure-commandline": "^2.25.0",
+    "cross-env": "^7.0.3",
+    "cucumber-html-reporter": "^5.0.2",
+    "multiple-cucumber-html-reporter": "^3.10.0",
+    "rimraf": "^5.0.5",
+    "ts-node": "^10.9.0",
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "axios": "^1.13.2",
+    "cheerio": "^1.1.2",
+    "mailparser": "^3.9.1",
+    "playwright": "^1.40.0"
+  }
+}
