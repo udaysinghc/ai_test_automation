@@ -1,0 +1,121 @@
+name: UI Automation Tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+          - dev
+          - qa
+          - prod
+      browser:
+        description: 'Browser'
+        required: true
+        default: 'chromium'
+        type: choice
+        options:
+          - chromium
+          - firefox
+          - webkit
+      tags:
+        description: 'Tag to run (all = run every scenario)'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - '@login'
+          - '@signup'
+
+jobs:
+  test:
+    name: ${{ inputs.environment }} | ${{ inputs.browser }} | ${{ inputs.tags }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        working-directory: ai_ui_automation   # project folder inside the repo
+
+    env:
+      ENV: ${{ inputs.environment }}
+      BROWSER: ${{ inputs.browser }}
+      HEADLESS: 'true'   # GitHub runners have no screen
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: ai_ui_automation/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium ${{ inputs.browser }}
+
+      - name: Run tests
+        run: |
+          if [ "${{ inputs.tags }}" = "all" ]; then
+            echo "Running ALL scenarios on ENV=$ENV"
+            npx cross-env ENV=$ENV cucumber-js
+          else
+            echo "Running tag ${{ inputs.tags }} on ENV=$ENV"
+            npx cross-env ENV=$ENV cucumber-js --tags "${{ inputs.tags }}"
+          fi
+
+      # Runs even when tests fail, so you always get a report
+      - name: Generate Cucumber HTML report
+        if: always()
+        run: npm run report
+
+      - name: Add results to run summary
+        if: always()
+        run: |
+          node -e "
+          const fs = require('fs');
+          const f = 'reports/cucumber-report.json';
+          if (!fs.existsSync(f)) { console.log('No JSON report found'); process.exit(0); }
+          const features = JSON.parse(fs.readFileSync(f, 'utf8'));
+          let pass = 0, fail = 0, skip = 0, rows = '';
+          for (const feat of features) for (const sc of (feat.elements || [])) {
+            const st = (sc.steps || []).map(s => s.result && s.result.status);
+            const status = st.includes('failed') ? 'failed' : st.every(x => x === 'passed') ? 'passed' : 'skipped';
+            status === 'passed' ? pass++ : status === 'failed' ? fail++ : skip++;
+            const icon = status === 'passed' ? '✅' : status === 'failed' ? '❌' : '⚠️';
+            rows += '| ' + feat.name + ' | ' + sc.name + ' | ' + icon + ' ' + status + ' |\\n';
+          }
+          const md = '## Cucumber Report\\n\\n' +
+            '**Env:** ${{ inputs.environment }} | **Browser:** ${{ inputs.browser }} | **Tags:** ${{ inputs.tags }}\\n\\n' +
+            '✅ Passed: ' + pass + ' | ❌ Failed: ' + fail + ' | ⚠️ Skipped: ' + skip + '\\n\\n' +
+            '| Feature | Scenario | Status |\\n|---|---|---|\\n' + rows +
+            '\\nDownload the full HTML report from **Artifacts** below.';
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md.replace(/\\\\n/g, '\\n'));
+          "
+
+      - name: Upload Cucumber HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cucumber-report-${{ inputs.environment }}-${{ inputs.browser }}
+          path: |
+            ai_ui_automation/reports/cucumber-report.html
+            ai_ui_automation/reports/multi-report/
+          retention-days: 14
+
+      - name: Upload all reports and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: all-reports-${{ inputs.environment }}-${{ inputs.browser }}
+          path: ai_ui_automation/reports/
+          retention-days: 14
