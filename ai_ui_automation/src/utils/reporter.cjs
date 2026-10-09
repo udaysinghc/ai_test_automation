@@ -3,6 +3,11 @@ const multiReporter = require('multiple-cucumber-html-reporter');
 const path = require('path');
 const fs = require('fs');
 
+// Browser used for this run (set by GitHub Actions or locally). Default: chromium
+const browserName = (process.env.BROWSER || 'chromium').toLowerCase();
+// The report only has icons for chrome / firefox / safari / edge
+const reportBrowser = { chromium: 'chrome', chrome: 'chrome', msedge: 'edge', firefox: 'firefox', webkit: 'safari' }[browserName] || browserName;
+
 const singleReportOptions = {
   theme: 'bootstrap',
   jsonFile: path.join(__dirname, '../../reports/cucumber-report.json'),
@@ -13,7 +18,7 @@ const singleReportOptions = {
   metadata: {
     'App Version': '1.0.0',
     'Test Environment': process.env.ENV || 'dev',
-    'Browser': 'Chromium',
+    'Browser': browserName,
     'Platform': process.platform,
     'Executed': new Date().toLocaleString()
   }
@@ -28,10 +33,10 @@ const multiReportOptions = {
   displayReportTime: true,
   metadata: {
     browser: {
-      name: 'chromium',
-      version: 'latest'
+      name: reportBrowser,
+      version: browserName
     },
-    device: 'Local Machine',
+    device: process.env.CI ? 'GitHub Actions' : 'Local Machine',
     platform: {
       name: process.platform,
       version: require('os').release()
@@ -42,6 +47,7 @@ const multiReportOptions = {
     data: [
       { label: 'Project', value: 'UI Automation Framework' },
       { label: 'Environment', value: process.env.ENV || 'dev' },
+      { label: 'Browser', value: browserName },
       { label: 'Execution Date', value: new Date().toLocaleString() }
     ]
   }

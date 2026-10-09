@@ -1,0 +1,149 @@
+name: UI app test suit
+run-name: AI UI Automation - ${{ inputs.environment }} / ${{ inputs.browser }} / ${{ inputs.tags == 'custom' && inputs.custom_tags || inputs.tags }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+          - dev
+          - qa
+          - prod
+      browser:
+        description: 'Browser'
+        required: true
+        default: 'chromium'
+        type: choice
+        options:
+          - chromium
+          - firefox
+          - webkit
+          - msedge
+      tags:
+        description: 'Tag to run (all = every scenario, custom = use the box below)'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - '@login'
+          - '@signup'
+          - '@login or @signup'
+          - custom
+      custom_tags:
+        description: 'Custom tag expression (only used when tags = custom), e.g. @login or @signup and not @wip'
+        required: false
+        default: ''
+        type: string
+
+jobs:
+  test:
+    name: AI UI Automation
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        working-directory: ai_ui_automation   # project folder inside the repo
+
+    env:
+      ENV: ${{ inputs.environment }}
+      BROWSER: ${{ inputs.browser }}
+      HEADLESS: 'true'   # GitHub runners have no screen
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: ai_ui_automation/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium ${{ inputs.browser }}
+
+      - name: Run tests
+        env:
+          TAGS_CHOICE: ${{ inputs.tags }}
+          CUSTOM_TAGS: ${{ inputs.custom_tags }}
+        run: |
+          if [ "$TAGS_CHOICE" = "custom" ]; then
+            if [ -z "$CUSTOM_TAGS" ]; then
+              echo "::error::tags = custom but custom_tags is empty"
+              exit 1
+            fi
+            TAG_EXPR="$CUSTOM_TAGS"
+          elif [ "$TAGS_CHOICE" = "all" ]; then
+            TAG_EXPR=""
+          else
+            TAG_EXPR="$TAGS_CHOICE"
+          fi
+
+          # Make the effective tag expression available to later steps
+          echo "TAG_EXPR=${TAG_EXPR:-all}" >> "$GITHUB_ENV"
+
+          if [ -z "$TAG_EXPR" ]; then
+            echo "Running ALL scenarios on ENV=$ENV"
+            npx cross-env ENV=$ENV cucumber-js
+          else
+            echo "Running tags: $TAG_EXPR on ENV=$ENV"
+            npx cross-env ENV=$ENV cucumber-js --tags "$TAG_EXPR"
+          fi
+
+      # Runs even when tests fail, so you always get a report
+      - name: Generate Cucumber HTML report
+        if: always()
+        run: npm run report
+
+      - name: Add results to run summary
+        if: always()
+        run: |
+          node -e "
+          const fs = require('fs');
+          const f = 'reports/cucumber-report.json';
+          if (!fs.existsSync(f)) { console.log('No JSON report found'); process.exit(0); }
+          const features = JSON.parse(fs.readFileSync(f, 'utf8'));
+          let pass = 0, fail = 0, skip = 0, rows = '';
+          for (const feat of features) for (const sc of (feat.elements || [])) {
+            const st = (sc.steps || []).map(s => s.result && s.result.status);
+            const status = st.includes('failed') ? 'failed' : st.every(x => x === 'passed') ? 'passed' : 'skipped';
+            status === 'passed' ? pass++ : status === 'failed' ? fail++ : skip++;
+            const icon = status === 'passed' ? '✅' : status === 'failed' ? '❌' : '⚠️';
+            rows += '| ' + feat.name + ' | ' + sc.name + ' | ' + icon + ' ' + status + ' |\\n';
+          }
+          const tags = process.env.TAG_EXPR || 'all';
+          const md = '## Cucumber Report\\n\\n' +
+            '**Env:** ${{ inputs.environment }} | **Browser:** ${{ inputs.browser }} | **Tags:** ' + tags + '\\n\\n' +
+            '✅ Passed: ' + pass + ' | ❌ Failed: ' + fail + ' | ⚠️ Skipped: ' + skip + '\\n\\n' +
+            '| Feature | Scenario | Status |\\n|---|---|---|\\n' + rows +
+            '\\nDownload the full HTML report from **Artifacts** below.';
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md.replace(/\\\\n/g, '\\n'));
+          "
+
+      - name: Upload Cucumber HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cucumber-report-${{ inputs.environment }}-${{ inputs.browser }}
+          path: |
+            ai_ui_automation/reports/cucumber-report.html
+            ai_ui_automation/reports/multi-report/
+          retention-days: 14
+
+      - name: Upload all reports and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: all-reports-${{ inputs.environment }}-${{ inputs.browser }}
+          path: ai_ui_automation/reports/
+          retention-days: 14
