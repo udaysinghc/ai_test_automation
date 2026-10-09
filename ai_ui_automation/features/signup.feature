@@ -8,3 +8,10 @@ Feature: User Sign Up
     Given I am on the login page
     When I login with username "testuserdeepagent@internalreai.com" and password "j}c1fS4e&nM-wY1"
      # Then I should be redirected to "/dashboard"
+
+
+@otherUser
+  Scenario: Successful login otheruser 
+    Given I am on the login page
+    When I login with username "testuse81812@internalreai.com" and password "Admin@12345"
+
