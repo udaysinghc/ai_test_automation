@@ -1,4 +1,4 @@
-name: Run API Automation with report test 
+name: Run API Automation with report test
 
 on:
   workflow_dispatch:
@@ -32,15 +32,14 @@ jobs:
           node-version: 20
 
       # --------------------------------------------------
-      # Install Newman and dependencies
+      # Install Newman and dependencies (pinned versions)
       # --------------------------------------------------
       - name: Install Newman
         run: |
-          npm install -g newman
-          npm install -g newman-reporter-htmlextra
-
-          sudo apt-get update
-          sudo apt-get install -y jq
+          npm install -g newman@6 newman-reporter-htmlextra@1
+          newman --version
+          # jq is already installed on ubuntu-latest runners
+          jq --version
 
       # --------------------------------------------------
       # Create reports folder
@@ -56,20 +55,19 @@ jobs:
         env:
           BEARER_TOKEN: ${{ inputs.bearerToken }}
         run: |
-          # Remove "Bearer ", spaces and quotes
-          TOKEN="${BEARER_TOKEN#Bearer }"
-          TOKEN="$(printf '%s' "$TOKEN" | tr -d '[:space:]"'"'"'')"
-          TOKEN="${TOKEN#Bearer}"
+          # Hide raw input in all logs first
+          echo "::add-mask::$BEARER_TOKEN"
+
+          # Remove spaces, quotes and a leading "Bearer" (any case)
+          TOKEN="$(printf '%s' "$BEARER_TOKEN" | tr -d '[:space:]"'"'"'')"
+          TOKEN="$(printf '%s' "$TOKEN" | sed -E 's/^[Bb][Ee][Aa][Rr][Ee][Rr]//')"
 
           if [ -z "$TOKEN" ]; then
             echo "❌ Token is empty"
             exit 1
           fi
 
-          # Hide token in all logs
-          echo "::add-mask::$BEARER_TOKEN"
           echo "::add-mask::$TOKEN"
-
           echo "TOKEN_VALUE=$TOKEN" >> "$GITHUB_ENV"
           echo "✅ Token received from GitHub Actions (length ${#TOKEN})"
 
@@ -84,28 +82,37 @@ jobs:
           echo "Checking folder: $API_Automation"
 
           if [ ! -d "$API_Automation" ]; then
-            echo "❌ API_Automation folder not found"
+            echo "❌ 'API Automation' folder not found"
             exit 1
           fi
 
-          COLLECTION=$(find "$API_Automation" -type f -name "*.postman_collection.json" | head -n 1)
-          ENVIRONMENT=$(find "$API_Automation" -type f -name "*.postman_environment.json" | head -n 1)
+          COLLECTION=$(find "$API_Automation" -type f -name "*.postman_collection.json" | sort | head -n 1)
+          ENVIRONMENT=$(find "$API_Automation" -type f -name "*.postman_environment.json" | sort | head -n 1)
 
           if [ -z "$COLLECTION" ]; then
             echo "❌ Postman collection not found"
             exit 1
           fi
 
+          # Validate JSON early so the error is clear
+          if ! jq empty "$COLLECTION" 2>/dev/null; then
+            echo "❌ Collection is not valid JSON: $COLLECTION"
+            exit 1
+          fi
           echo "✅ Collection: $COLLECTION"
 
           if [ -n "$ENVIRONMENT" ]; then
+            if ! jq empty "$ENVIRONMENT" 2>/dev/null; then
+              echo "❌ Environment is not valid JSON: $ENVIRONMENT"
+              exit 1
+            fi
             echo "✅ Environment: $ENVIRONMENT"
           else
             echo "⚠️ No environment found."
           fi
 
-          echo "COLLECTION=$COLLECTION" >> $GITHUB_ENV
-          echo "ENVIRONMENT=$ENVIRONMENT" >> $GITHUB_ENV
+          echo "COLLECTION=$COLLECTION" >> "$GITHUB_ENV"
+          echo "ENVIRONMENT=$ENVIRONMENT" >> "$GITHUB_ENV"
 
       # --------------------------------------------------
       # Make every Bearer request use the GitHub token
@@ -125,9 +132,8 @@ jobs:
             if (!auth || auth.type !== "bearer") return;
             if (!Array.isArray(auth.bearer)) auth.bearer = [];
             const t = auth.bearer.find(x => x.key === "token");
-            const before = t ? t.value : "(empty)";
             if (t) t.value = VAR; else auth.bearer.push({ key: "token", value: VAR, type: "string" });
-            console.log(where + ": " + before + " -> " + VAR);
+            console.log(where + ": bearer token -> " + VAR);
           };
           fix(c.auth, "Collection");
           const walk = (items) => (items || []).forEach(i => {
@@ -135,7 +141,7 @@ jobs:
             const r = i.request || {};
             fix(r.auth, "Request \"" + i.name + "\"");
             (r.header || []).forEach(h => {
-              if (String(h.key).toLowerCase() === "authorization" && /^Bearer\s+\{\{.+\}\}$/.test(String(h.value).trim())) {
+              if (String(h.key).toLowerCase() === "authorization" && /^Bearer\s+\{\{.+\}\}$/i.test(String(h.value).trim())) {
                 h.value = "Bearer " + VAR;
                 console.log("Request \"" + i.name + "\" Authorization header -> Bearer " + VAR);
               }
@@ -158,7 +164,6 @@ jobs:
       # --------------------------------------------------
       - name: Run Newman Collection
         id: newman
-        continue-on-error: true
         shell: bash
         run: |
           echo "====================================="
@@ -180,7 +185,8 @@ jobs:
           CODE=$?
           set -e
 
-          echo "NEWMAN_EXIT_CODE=$CODE" >> $GITHUB_ENV
+          echo "Newman exit code: $CODE"
+          echo "NEWMAN_EXIT_CODE=$CODE" >> "$GITHUB_ENV"
           exit 0
 
       # --------------------------------------------------
@@ -191,28 +197,39 @@ jobs:
         shell: bash
         run: |
           if [ ! -f reports/report.json ]; then
-            echo "# API_Automation Result" >> $GITHUB_STEP_SUMMARY
-            echo "" >> $GITHUB_STEP_SUMMARY
-            echo "❌ Newman report was not generated." >> $GITHUB_STEP_SUMMARY
-            exit 1
+            {
+              echo "# API Automation Result"
+              echo
+              echo "❌ Newman report was not generated."
+              echo
+              echo "Newman did not run or crashed before writing the report."
+              echo "Open the first failed step above this one to see the real error"
+              echo "(empty token, invalid collection JSON, Newman load error, etc.)."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
 
-          REQUESTS=$(jq '.run.stats.requests.total // 0' reports/report.json)
-          FAILED_REQUESTS=$(jq '.run.stats.requests.failed // 0' reports/report.json)
+          R=reports/report.json
 
-          ASSERTIONS=$(jq '.run.stats.assertions.total // 0' reports/report.json)
-          FAILED_ASSERTIONS=$(jq '.run.stats.assertions.failed // 0' reports/report.json)
+          REQUESTS=$(jq '.run.stats.requests.total // 0' $R)
+          FAILED_REQUESTS=$(jq '.run.stats.requests.failed // 0' $R)
 
-          TESTS=$(jq '.run.stats.testScripts.total // 0' reports/report.json)
-          FAILED_TESTS=$(jq '.run.stats.testScripts.failed // 0' reports/report.json)
+          ASSERTIONS=$(jq '.run.stats.assertions.total // 0' $R)
+          FAILED_ASSERTIONS=$(jq '.run.stats.assertions.failed // 0' $R)
 
-          PREREQUEST=$(jq '.run.stats.prerequestScripts.total // 0' reports/report.json)
-          FAILED_PREREQUEST=$(jq '.run.stats.prerequestScripts.failed // 0' reports/report.json)
+          TESTS=$(jq '.run.stats.testScripts.total // 0' $R)
+          FAILED_TESTS=$(jq '.run.stats.testScripts.failed // 0' $R)
 
-          ITERATIONS=$(jq '.run.stats.iterations.total // 0' reports/report.json)
-          AVG_TIME=$(jq '.run.timings.responseAverage // 0 | floor' reports/report.json)
+          PREREQUEST=$(jq '.run.stats.prerequestScripts.total // 0' $R)
+          FAILED_PREREQUEST=$(jq '.run.stats.prerequestScripts.failed // 0' $R)
 
-          COLLECTION_NAME=$(jq -r '.collection.info.name // "Unknown Collection"' reports/report.json)
+          ITERATIONS=$(jq '.run.stats.iterations.total // 0' $R)
+          AVG_TIME=$(jq '.run.timings.responseAverage // 0 | floor' $R)
+
+          COLLECTION_NAME=$(jq -r '.collection.info.name // "Unknown Collection"' $R)
+
+          # ALL failures: assertions + test script errors + pre-request errors + request errors
+          FAILURES=$(jq '(.run.failures // []) | length' $R)
 
           {
             echo "# API Automation Result"
@@ -232,38 +249,37 @@ jobs:
             echo
             echo "- **Iterations:** $ITERATIONS"
             echo "- **Average Response Time:** ${AVG_TIME} ms"
+            echo "- **Newman exit code:** ${NEWMAN_EXIT_CODE:-not set}"
             echo "- **HTML report:** download the **postman-report** artifact below"
             echo
             echo "## Result"
             echo
 
-            if [ "$FAILED_ASSERTIONS" -eq 0 ] && [ "$FAILED_REQUESTS" -eq 0 ]; then
-              echo "✅ All assertions passed"
+            if [ "$FAILURES" -eq 0 ] && [ "${NEWMAN_EXIT_CODE:-1}" = "0" ]; then
+              echo "✅ All tests passed"
             else
-              echo "❌ Some tests failed"
+              echo "❌ $FAILURES failure(s) found"
             fi
 
             echo
-            echo "## Failed Tests"
+            echo "## Failures"
             echo
 
-            if [ "$FAILED_ASSERTIONS" -eq 0 ]; then
-              echo "No failed tests."
+            if [ "$FAILURES" -eq 0 ]; then
+              echo "No failures."
             else
-              echo "| Request | Assertion | Error |"
-              echo "|---------|-----------|-------|"
-
+              echo "| # | Request | Test / Error type | Message |"
+              echo "|---|---------|-------------------|---------|"
               jq -r '
-                .run.executions[]
-                | select(.assertions != null)
-                | .item.name as $request
-                | .assertions[]
-                | select(.error != null)
-                | "| \($request) | \(.assertion) | \(.error.message | gsub("\\|"; "\\|")) |"
-              ' reports/report.json
+                (.run.failures // [])
+                | to_entries[]
+                | .key as $n
+                | .value as $f
+                | "| \($n + 1) | \($f.source.name // $f.parent.name // "-") | \(($f.error.test // $f.error.name // "-") | gsub("\\|"; "\\|")) | \(($f.error.message // "") | gsub("\\|"; "\\|") | gsub("[\r\n]+"; " ")) |"
+              ' $R
             fi
 
-          } >> $GITHUB_STEP_SUMMARY
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # --------------------------------------------------
       # Upload HTML report only (token hidden)
@@ -283,10 +299,11 @@ jobs:
         if: always()
         shell: bash
         run: |
-          echo "Exit Code: $NEWMAN_EXIT_CODE"
+          CODE="${NEWMAN_EXIT_CODE:-}"
+          echo "Exit Code: ${CODE:-not set (Newman did not run)}"
 
-          if [ "$NEWMAN_EXIT_CODE" != "0" ]; then
-            echo "❌ Newman tests failed."
+          if [ "$CODE" != "0" ]; then
+            echo "❌ Newman tests failed (or did not run)."
             exit 1
           fi
 
