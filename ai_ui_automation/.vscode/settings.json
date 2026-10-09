@@ -1,5 +1,0 @@
-{
-  "cucumber.features": ["features/**/*.feature"],
-  "cucumber.glue": ["src/steps/**/*.ts"],
-  "cucumber.parameterTypes": []
-}

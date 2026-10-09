@@ -1,0 +1,5 @@
+{
+  "cucumber.features": ["ai_ui_automation/features/**/*.feature"],
+  "cucumber.glue": ["ai_ui_automation/src/steps/**/*.ts"],
+  "cucumber.parameterTypes": []
+}

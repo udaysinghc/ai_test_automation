@@ -4,6 +4,7 @@ Feature: User Sign Up
   So that I can access my account
 
   # @signup
-  # Scenario Outline: Successful Signup  with valid credentials
-  #   Given I am on the signup page
-   
+ Scenario: Successful login with signup page
+    Given I am on the login page
+    When I login with username "testuserdeepagent@internalreai.com" and password "j}c1fS4e&nM-wY1"
+     # Then I should be redirected to "/dashboard"
