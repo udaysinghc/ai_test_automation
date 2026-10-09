@@ -1,5 +1,5 @@
 name: UI app test suit
-run-name: AI UI Automation - ${{ inputs.environment }} / ${{ inputs.browser }} / ${{ inputs.tags == 'custom' && inputs.custom_tags || inputs.tags }}
+run-name: AI UI Automation - ${{ inputs.environment }} / ${{ inputs.browser }} / ${{ inputs.tags || 'all' }}
 
 on:
   workflow_dispatch:
@@ -24,18 +24,7 @@ on:
           - webkit
           - msedge
       tags:
-        description: 'Tag to run (all = every scenario, custom = use the box below)'
-        required: true
-        default: 'all'
-        type: choice
-        options:
-          - all
-          - '@login'
-          - '@signup'
-          - '@login or @signup'
-          - custom
-      custom_tags:
-        description: 'Custom tag expression (only used when tags = custom), e.g. @login or @signup and not @wip'
+        description: 'Tags to run, comma-separated (e.g. @login, @signup, @smoke). Leave empty = run ALL'
         required: false
         default: ''
         type: string
@@ -70,23 +59,47 @@ jobs:
         run: npm ci
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium ${{ inputs.browser }}
+        run: |
+          # Retry up to 3 times: apt mirrors / browser CDN sometimes drop connections
+          SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO="sudo"
+          for i in 1 2 3; do
+            echo "Install attempt $i"
+            $SUDO apt-get update -y || true
+            if npx playwright install --with-deps chromium ${{ inputs.browser }}; then
+              exit 0
+            fi
+            echo "Install failed, retrying in 15s..."
+            sleep 15
+          done
+          echo "::error::Playwright browser install failed after 3 attempts"
+          exit 1
+
+      # Reads the tags straight from the .feature files, so new tags are picked up automatically
+      - name: Find available tags
+        run: |
+          AVAILABLE=$(grep -rhE '^\s*@' features --include='*.feature' | grep -oE '@[A-Za-z0-9_.-]+' | sort -u | tr '\n' ' ')
+          echo "Available tags: $AVAILABLE"
+          echo "AVAILABLE_TAGS=$AVAILABLE" >> "$GITHUB_ENV"
 
       - name: Run tests
         env:
-          TAGS_CHOICE: ${{ inputs.tags }}
-          CUSTOM_TAGS: ${{ inputs.custom_tags }}
+          TAGS_INPUT: ${{ inputs.tags }}
         run: |
-          if [ "$TAGS_CHOICE" = "custom" ]; then
-            if [ -z "$CUSTOM_TAGS" ]; then
-              echo "::error::tags = custom but custom_tags is empty"
-              exit 1
-            fi
-            TAG_EXPR="$CUSTOM_TAGS"
-          elif [ "$TAGS_CHOICE" = "all" ]; then
-            TAG_EXPR=""
-          else
-            TAG_EXPR="$TAGS_CHOICE"
+          # "@login, @signup" -> "(@login) or (@signup)"
+          # Items can also be expressions, e.g. "@login and not @wip"
+          TAG_EXPR=""
+          if [ -n "$TAGS_INPUT" ]; then
+            IFS=',' read -ra ITEMS <<< "$TAGS_INPUT"
+            for t in "${ITEMS[@]}"; do
+              t="$(echo "$t" | xargs)"                      # trim spaces
+              [ -z "$t" ] && continue
+              [[ "$t" != @* && "$t" != *" "* ]] && t="@$t"  # allow typing "login" without @
+              # Warn if a simple tag doesn't exist in any feature file
+              if [[ "$t" != *" "* ]] && [[ " $AVAILABLE_TAGS " != *" $t "* ]]; then
+                echo "::warning::Tag $t not found in any feature file. Available: $AVAILABLE_TAGS"
+              fi
+              if [ -z "$TAG_EXPR" ]; then TAG_EXPR="($t)"; else TAG_EXPR="$TAG_EXPR or ($t)"; fi
+            done
           fi
 
           # Make the effective tag expression available to later steps
@@ -110,28 +123,35 @@ jobs:
         run: |
           node -e "
           const fs = require('fs');
-          const f = 'reports/cucumber-report.json';
-          if (!fs.existsSync(f)) { console.log('No JSON report found'); process.exit(0); }
-          const features = JSON.parse(fs.readFileSync(f, 'utf8'));
-          let pass = 0, fail = 0, skip = 0, rows = '';
-          for (const feat of features) for (const sc of (feat.elements || [])) {
-            const st = (sc.steps || []).map(s => s.result && s.result.status);
-            const status = st.includes('failed') ? 'failed' : st.every(x => x === 'passed') ? 'passed' : 'skipped';
-            status === 'passed' ? pass++ : status === 'failed' ? fail++ : skip++;
-            const icon = status === 'passed' ? '✅' : status === 'failed' ? '❌' : '⚠️';
-            rows += '| ' + feat.name + ' | ' + sc.name + ' | ' + icon + ' ' + status + ' |\\n';
-          }
           const tags = process.env.TAG_EXPR || 'all';
+          const avail = (process.env.AVAILABLE_TAGS || '').trim() || 'none found';
+          const f = 'reports/cucumber-report.json';
+          let body = '';
+          if (!fs.existsSync(f)) {
+            body = 'No JSON report found\\n';
+          } else {
+            const features = JSON.parse(fs.readFileSync(f, 'utf8'));
+            let pass = 0, fail = 0, skip = 0, rows = '';
+            for (const feat of features) for (const sc of (feat.elements || [])) {
+              const st = (sc.steps || []).map(s => s.result && s.result.status);
+              const status = st.includes('failed') ? 'failed' : st.every(x => x === 'passed') ? 'passed' : 'skipped';
+              status === 'passed' ? pass++ : status === 'failed' ? fail++ : skip++;
+              const icon = status === 'passed' ? '✅' : status === 'failed' ? '❌' : '⚠️';
+              rows += '| ' + feat.name + ' | ' + sc.name + ' | ' + icon + ' ' + status + ' |\\n';
+            }
+            body = '✅ Passed: ' + pass + ' | ❌ Failed: ' + fail + ' | ⚠️ Skipped: ' + skip + '\\n\\n' +
+              '| Feature | Scenario | Status |\\n|---|---|---|\\n' + rows +
+              '\\nDownload the full HTML report from **Artifacts** below.\\n';
+          }
           const md = '## Cucumber Report\\n\\n' +
             '**Env:** ${{ inputs.environment }} | **Browser:** ${{ inputs.browser }} | **Tags:** ' + tags + '\\n\\n' +
-            '✅ Passed: ' + pass + ' | ❌ Failed: ' + fail + ' | ⚠️ Skipped: ' + skip + '\\n\\n' +
-            '| Feature | Scenario | Status |\\n|---|---|---|\\n' + rows +
-            '\\nDownload the full HTML report from **Artifacts** below.';
+            body +
+            '\\n**Available tags in features:** ' + avail + '\\n';
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md.replace(/\\\\n/g, '\\n'));
           "
 
       - name: Upload Cucumber HTML report
-        if: always()
+        if: ${{ always() && !env.ACT }}   # skipped when running locally with act
         uses: actions/upload-artifact@v4
         with:
           name: cucumber-report-${{ inputs.environment }}-${{ inputs.browser }}
@@ -141,7 +161,7 @@ jobs:
           retention-days: 14
 
       - name: Upload all reports and screenshots
-        if: always()
+        if: ${{ always() && !env.ACT }}   # skipped when running locally with act
         uses: actions/upload-artifact@v4
         with:
           name: all-reports-${{ inputs.environment }}-${{ inputs.browser }}
