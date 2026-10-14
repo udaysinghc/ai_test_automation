@@ -1,4 +1,4 @@
-name: UI app test suit
+name: UI app test suit latest check
 run-name: AI UI Automation - ${{ inputs.environment }} / ${{ inputs.browser }} / ${{ inputs.tags || 'all' }}
 
 on:
@@ -59,20 +59,8 @@ jobs:
         run: npm ci
 
       - name: Install Playwright browsers
-        run: |
-          # Retry up to 3 times: apt mirrors / browser CDN sometimes drop connections
-          SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO="sudo"
-          for i in 1 2 3; do
-            echo "Install attempt $i"
-            $SUDO apt-get update -y || true
-            if npx playwright install --with-deps chromium ${{ inputs.browser }}; then
-              exit 0
-            fi
-            echo "Install failed, retrying in 15s..."
-            sleep 15
-          done
-          echo "::error::Playwright browser install failed after 3 attempts"
-          exit 1
+        run: npx playwright install --with-deps
+      
 
       # Reads the tags straight from the .feature files, so new tags are picked up automatically
       - name: Find available tags
