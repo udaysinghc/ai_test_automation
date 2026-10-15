@@ -40,6 +40,7 @@ node -v
 ```bash
 cd ai_ui_automation
 npm install
+npm install playwright@latest @playwright/test@latest
 npx playwright install
 ```
 
