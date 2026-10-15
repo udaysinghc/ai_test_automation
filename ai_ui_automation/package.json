@@ -23,9 +23,9 @@
     "playwright"
   ],
   "devDependencies": {
-    "@cucumber/cucumber": "^13.0.0",
-    "@cucumber/pretty-formatter": "^3.3.1",
-    "@playwright/test": "^1.40.0",
+    "@cucumber/cucumber": "^13.3.0",
+    "@cucumber/pretty-formatter": "^4.1.0",
+    "@playwright/test": "^1.64.1",
     "@types/cheerio": "^0.22.35",
     "@types/imap-simple": "^4.2.10",
     "@types/mailparser": "^3.4.6",
@@ -42,6 +42,6 @@
     "axios": "^1.13.2",
     "cheerio": "^1.1.2",
     "mailparser": "^3.9.1",
-    "playwright": "^1.40.0"
+    "playwright": "^1.64.1"
   }
 }
