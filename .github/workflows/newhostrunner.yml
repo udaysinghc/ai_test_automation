@@ -60,7 +60,7 @@ jobs:
         run: npm ci
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps
+        run: npx playwright install
       
 
       # Reads the tags straight from the .feature files, so new tags are picked up automatically
