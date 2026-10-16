@@ -1,5 +1,5 @@
-name: ui test automation running on local host runner 
-run-name: AI UI Automation - ${{ inputs.environment }} / ${{ inputs.browser }} / ${{ inputs.tags || 'all' }}
+name: UI app test suit (self-hosted)
+run-name: AI UI Automation (my PC) - ${{ inputs.environment }} / ${{ inputs.browser }} / ${{ inputs.tags || 'all' }}
 
 on:
   workflow_dispatch:
@@ -28,25 +28,40 @@ on:
         required: false
         default: ''
         type: string
+      headless:
+        description: 'Run headless (untick to watch the browser on your PC)'
+        required: false
+        default: true
+        type: boolean
 
 jobs:
   test:
     name: AI UI Automation
-    runs-on: ui_test_automation  # pinned: ubuntu-latest moves to Ubuntu 26 on Oct 19, 2026
+    runs-on: ui_test_automation   # my self-hosted Windows PC
     timeout-minutes: 30
 
     defaults:
       run:
-        shell: '"C:\Program Files\Git\bin\bash.exe" --noprofile --norc -e -o pipefail {0}'
-        working-directory: ai_ui_automation
+        shell: bash                          # Git Bash (made first in PATH by step 2)
+        working-directory: ai_ui_automation  # project folder inside the repo
+
     env:
       ENV: ${{ inputs.environment }}
       BROWSER: ${{ inputs.browser }}
-      HEADLESS: 'true'   # GitHub runners have no screen
+      HEADLESS: ${{ inputs.headless && 'true' || 'false' }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
+
+      # Windows also has WSL bash in C:\Windows\System32, which breaks Windows paths.
+      # This puts Git Bash (C:\Program Files\Git) first in PATH for all later steps.
+      - name: Use Git Bash instead of WSL bash
+        shell: powershell
+        working-directory: ${{ github.workspace }}
+        run: |
+          Add-Content -Path $env:GITHUB_PATH -Value "C:\Program Files\Git\bin"
+          Add-Content -Path $env:GITHUB_PATH -Value "C:\Program Files\Git\usr\bin"
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
@@ -55,12 +70,18 @@ jobs:
           cache: 'npm'
           cache-dependency-path: ai_ui_automation/package-lock.json
 
+      - name: Check tools
+        run: |
+          echo "bash: $(which bash)"
+          echo "node: $(node -v)"
+          echo "npm:  $(npm -v)"
+
       - name: Install dependencies
         run: npm ci
 
+      # No --with-deps on Windows: that option installs Linux system packages
       - name: Install Playwright browsers
-        run: npx playwright install 
-      
+        run: npx playwright install
 
       # Reads the tags straight from the .feature files, so new tags are picked up automatically
       - name: Find available tags
@@ -94,10 +115,10 @@ jobs:
           echo "TAG_EXPR=${TAG_EXPR:-all}" >> "$GITHUB_ENV"
 
           if [ -z "$TAG_EXPR" ]; then
-            echo "Running ALL scenarios on ENV=$ENV"
+            echo "Running ALL scenarios on ENV=$ENV (headless=$HEADLESS)"
             npx cross-env ENV=$ENV cucumber-js
           else
-            echo "Running tags: $TAG_EXPR on ENV=$ENV"
+            echo "Running tags: $TAG_EXPR on ENV=$ENV (headless=$HEADLESS)"
             npx cross-env ENV=$ENV cucumber-js --tags "$TAG_EXPR"
           fi
 
@@ -139,7 +160,7 @@ jobs:
           "
 
       - name: Upload Cucumber HTML report
-        if: ${{ always() && !env.ACT }}   # skipped when running locally with act
+        if: always()
         uses: actions/upload-artifact@v6
         with:
           name: cucumber-report-${{ inputs.environment }}-${{ inputs.browser }}
@@ -149,7 +170,7 @@ jobs:
           retention-days: 14
 
       - name: Upload all reports and screenshots
-        if: ${{ always() && !env.ACT }}   # skipped when running locally with act
+        if: always()
         uses: actions/upload-artifact@v6
         with:
           name: all-reports-${{ inputs.environment }}-${{ inputs.browser }}
