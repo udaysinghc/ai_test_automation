@@ -1,4 +1,4 @@
-name: UI app test suit latest check
+name: host checking new 
 run-name: AI UI Automation - ${{ inputs.environment }} / ${{ inputs.browser }} / ${{ inputs.tags || 'all' }}
 
 on:
