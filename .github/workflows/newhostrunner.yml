@@ -37,6 +37,7 @@ jobs:
 
     defaults:
       run:
+        shell: bash
         working-directory: ai_ui_automation   # project folder inside the repo
 
     env:
