@@ -24,6 +24,11 @@ When('I login with username {string} and password {string}', async function (use
 
 });
 
+Then ('I should see  chat iput  search box', async function () {
+await loginPage.searchbot();
+
+});
+
 Then('I can search the bot', async function() {
   await loginPage.checkInboxprompt();
   await loginPage.apicalltrue();

@@ -14,4 +14,6 @@ Feature: User Sign Up
   Scenario: Successful login otheruser 
     Given I am on the login page
     When I login with username "testuse81812@internalreai.com" and password "Admin@12345"
+    Then I should see  chat iput  search box
+
 

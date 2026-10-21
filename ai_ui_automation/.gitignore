@@ -5,3 +5,5 @@ reports/*.json
 reports/screenshots/
 *.log
 .env
+reports/
+report/

@@ -105,4 +105,13 @@ async sendCapturedResponse() {
 
   return apiResponse;
 }
+
+async searchbot() {
+const isSearchBoxVisible =  this.page.locator('[placeholder*="Describe what you want to get done"]');
+await isSearchBoxVisible.waitFor({ state: 'visible', timeout: 30000, });
+await isSearchBoxVisible.fill("hi");
+const sendButton =  this.page.locator('[data-id="sendt"]');
+await sendButton.click();
+}
+
 }
