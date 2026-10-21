@@ -1,4 +1,4 @@
-name: UI app test suit
+name: UI app test suit latest check
 run-name: AI UI Automation - ${{ inputs.environment }} / ${{ inputs.browser }} / ${{ inputs.tags || 'all' }}
 
 on:
@@ -32,7 +32,7 @@ on:
 jobs:
   test:
     name: AI UI Automation
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # pinned: ubuntu-latest moves to Ubuntu 26 on Oct 19, 2026
     timeout-minutes: 30
 
     defaults:
@@ -43,13 +43,14 @@ jobs:
       ENV: ${{ inputs.environment }}
       BROWSER: ${{ inputs.browser }}
       HEADLESS: 'true'   # GitHub runners have no screen
+      SLACK_CHANNEL_ID: C0CAQ2WJ2KV
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: 'npm'
@@ -59,20 +60,8 @@ jobs:
         run: npm ci
 
       - name: Install Playwright browsers
-        run: |
-          # Retry up to 3 times: apt mirrors / browser CDN sometimes drop connections
-          SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO="sudo"
-          for i in 1 2 3; do
-            echo "Install attempt $i"
-            $SUDO apt-get update -y || true
-            if npx playwright install --with-deps chromium ${{ inputs.browser }}; then
-              exit 0
-            fi
-            echo "Install failed, retrying in 15s..."
-            sleep 15
-          done
-          echo "::error::Playwright browser install failed after 3 attempts"
-          exit 1
+        run: npx playwright install --with-deps
+      
 
       # Reads the tags straight from the .feature files, so new tags are picked up automatically
       - name: Find available tags
@@ -152,7 +141,7 @@ jobs:
 
       - name: Upload Cucumber HTML report
         if: ${{ always() && !env.ACT }}   # skipped when running locally with act
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: cucumber-report-${{ inputs.environment }}-${{ inputs.browser }}
           path: |
@@ -162,8 +151,171 @@ jobs:
 
       - name: Upload all reports and screenshots
         if: ${{ always() && !env.ACT }}   # skipped when running locally with act
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: all-reports-${{ inputs.environment }}-${{ inputs.browser }}
           path: ai_ui_automation/reports/
           retention-days: 14
+
+      # Written to a file (not inline YAML) so scenario names with quotes/colons can't break it.
+      - name: Build Slack message
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          ENV_NAME: ${{ inputs.environment }}
+          BROWSER_NAME: ${{ inputs.browser }}
+          ACTOR: ${{ github.actor }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT_URL: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
+        run: |
+          node <<'EOF'
+          const fs = require('fs');
+          const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          const e = process.env;
+ 
+          let pass = 0, fail = 0, skip = 0, durNs = 0, hasReport = false;
+          const failed = [];
+          const f = 'reports/cucumber-report.json';
+          if (fs.existsSync(f)) {
+            try {
+              const features = JSON.parse(fs.readFileSync(f, 'utf8'));
+              hasReport = true;
+              for (const feat of features) for (const sc of (feat.elements || [])) {
+                const steps = sc.steps || [];
+                const st = steps.map(s => s.result && s.result.status);
+                steps.forEach(s => { durNs += (s.result && s.result.duration) || 0; });
+                if (st.includes('failed')) {
+                  fail++;
+                  failed.push('• *' + esc(feat.name) + '* › ' + esc(sc.name));
+                } else if (st.every(x => x === 'passed')) pass++;
+                else skip++;
+              }
+            } catch (err) { console.log('Could not parse report: ' + err.message); }
+          }
+ 
+          const total = pass + fail + skip;
+          let icon, title;
+          if (e.JOB_STATUS === 'cancelled') { icon = '⚪'; title = 'Cancelled'; }
+          else if (e.JOB_STATUS === 'success' && fail === 0 && hasReport) { icon = '✅'; title = 'Passed'; }
+          else { icon = '❌'; title = 'Failed'; }
+ 
+          const secs = Math.round(durNs / 1e9);
+          const duration = Math.floor(secs / 60) + 'm ' + (secs % 60) + 's';
+          const results = hasReport
+            ? '✅ ' + pass + '  ❌ ' + fail + '  ⚠️ ' + skip + '  (total ' + total + ')'
+            : 'No report generated';
+ 
+          const blocks = [
+            { type: 'header', text: { type: 'plain_text', text: icon + ' AI UI Automation ' + title, emoji: true } },
+            { type: 'section', fields: [
+              { type: 'mrkdwn', text: '*Environment:*\n' + esc(e.ENV_NAME) },
+              { type: 'mrkdwn', text: '*Browser:*\n' + esc(e.BROWSER_NAME) },
+              { type: 'mrkdwn', text: '*Tags:*\n' + esc(e.TAG_EXPR || 'all') },
+              { type: 'mrkdwn', text: '*Triggered by:*\n' + esc(e.ACTOR) },
+              { type: 'mrkdwn', text: '*Results:*\n' + results },
+              { type: 'mrkdwn', text: '*Duration:*\n' + (hasReport ? duration : '-') }
+            ] }
+          ];
+ 
+          if (failed.length) {
+            const shown = failed.slice(0, 10).join('\n');
+            const more = failed.length > 10 ? '\n_…and ' + (failed.length - 10) + ' more_' : '';
+            blocks.push({ type: 'section', text: { type: 'mrkdwn',
+              text: ('*Failed scenarios:*\n' + shown + more).slice(0, 2900) } });
+          }
+ 
+          blocks.push(
+            { type: 'context', elements: [{ type: 'mrkdwn',
+              text: esc(e.REPO) + ' • ' + esc(e.BRANCH) + ' • <' + e.COMMIT_URL + '|' + e.SHA.slice(0, 7) + '>' }] },
+            { type: 'actions', elements: [{ type: 'button',
+              text: { type: 'plain_text', text: 'View run & reports' },
+              url: e.RUN_URL, style: title === 'Passed' ? 'primary' : 'danger' }] }
+          );
+ 
+          const payload = {
+            channel: e.SLACK_CHANNEL_ID,
+            text: icon + ' AI UI Automation ' + title + ' – ' + e.ENV_NAME + '/' + e.BROWSER_NAME + ' – ' + results,
+            blocks
+          };
+          fs.writeFileSync('slack-payload.json', JSON.stringify(payload, null, 2));
+          console.log(JSON.stringify(payload, null, 2));
+          EOF
+ 
+      - name: Send Slack notification
+        id: slack_main   # 📸 NEW: gives the message "ts" so screenshots go into its thread
+        if: always()
+        continue-on-error: true   # a Slack hiccup should not mark the test run as failed
+        uses: slackapi/slack-github-action@v2.1.1
+        with:
+          method: chat.postMessage
+          token: ${{ secrets.SLACK_BOT_TOKEN }}
+          payload-file-path: ai_ui_automation/slack-payload.json   # "uses" steps ignore working-directory
+          errors: true
+      # 🆕 ===== END NEW (Slack) =====
+ 
+      # 📸 ==================================================================
+      # 📸 NEW (screenshots) - everything from here to the END of the file is new
+      # 📸 Only runs when tests FAIL. Uploads reports/screenshots/*.png
+      # 📸 (saved by src/hooks/hooks.ts) as a thread reply under the Slack message.
+      # 📸 ==================================================================
+      - name: Send failure screenshots to Slack
+        if: failure()
+        continue-on-error: true   # never let Slack mark the run as failed/passed
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          THREAD_TS: ${{ steps.slack_main.outputs.ts }}
+          MAX_SCREENSHOTS: '10'
+        run: |
+          node <<'EOF'
+          const fs = require('fs');
+          const path = require('path');
+          const e = process.env;
+          const dir = 'reports/screenshots';
+ 
+          if (!fs.existsSync(dir)) { console.log('No screenshots folder - nothing to send'); process.exit(0); }
+          const all = fs.readdirSync(dir).filter(f => f.toLowerCase().endsWith('.png'));
+          if (!all.length) { console.log('No screenshots found - nothing to send'); process.exit(0); }
+          const files = all.slice(0, Number(e.MAX_SCREENSHOTS) || 10);
+ 
+          async function slack(method, params) {
+            const res = await fetch('https://slack.com/api/' + method, {
+              method: 'POST',
+              headers: { Authorization: 'Bearer ' + e.SLACK_BOT_TOKEN },
+              body: new URLSearchParams(params)
+            });
+            const data = await res.json();
+            if (!data.ok) throw new Error(method + ' failed: ' + data.error);
+            return data;
+          }
+ 
+          (async () => {
+            const uploaded = [];
+            for (const name of files) {
+              const buf = fs.readFileSync(path.join(dir, name));
+              // Step 1: ask Slack for an upload URL
+              const { upload_url, file_id } = await slack('files.getUploadURLExternal',
+                { filename: name, length: String(buf.length) });
+              // Step 2: send the image bytes
+              const up = await fetch(upload_url, { method: 'POST', body: buf });
+              if (!up.ok) throw new Error('Upload failed for ' + name + ': HTTP ' + up.status);
+              // Title = scenario name (file is "<scenario>-<timestamp>.png")
+              uploaded.push({ id: file_id, title: name.replace(/-\d+\.png$/i, '') });
+              console.log('Uploaded ' + name);
+            }
+ 
+            // Step 3: share all images in ONE message (in the thread if we have one)
+            const more = all.length > files.length ? ' (showing ' + files.length + ' of ' + all.length + ')' : '';
+            const params = {
+              channel_id: e.SLACK_CHANNEL_ID,
+              files: JSON.stringify(uploaded),
+              initial_comment: '📸 Failure screenshots' + more
+            };
+            if (e.THREAD_TS) params.thread_ts = e.THREAD_TS;
+            await slack('files.completeUploadExternal', params);
+            console.log('Shared ' + uploaded.length + ' screenshot(s) to Slack');
+          })().catch(err => { console.error(err.message); process.exit(1); });
+          EOF
+   
