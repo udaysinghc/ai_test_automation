@@ -5,15 +5,14 @@ export interface EnvironmentConfig {
 
 const environments: Record<string, EnvironmentConfig> = {
   dev: {
-    baseUrl: 'https://staging-apps.abacus.ai/chatllm',
-    apiUrl: 'https://api.facebook.com'
+    baseUrl: 'https://testurl.ai/',
   },
   qa: {
     baseUrl: 'https://qa.facebook.com',
     apiUrl: 'https://api.facebook.com'
   },
   prod: {
-    baseUrl: 'https://staging-apps.abacus.ai/chatllm',
+    baseUrl: 'https://appsurl.ai',
     apiUrl: 'https://api.facebook.com'
   }
 };
